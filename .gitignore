@@ -30,3 +30,5 @@ CMakeUserPresets.json
 .ninja_log
 
 build
+
+.DS_Store

@@ -7,11 +7,20 @@
 #include "../Headers/Menu.hpp"
 #include "../Headers/ConfigHelper.hpp"
 
+#include "../Headers/PinToTop.hpp"
+
 #include <SFML/Window/Event.hpp>
 #include <SFML/Graphics/Transformable.hpp>
 
+#include <csignal>
+
 const unsigned HooksUpdateFrequency = 60u;
 const sf::Time Application::TimePerHookUpdate = sf::seconds(1.f / static_cast<float>(HooksUpdateFrequency));
+
+bool interupted = false;
+void CtrlCQuit(int signal) {
+    interupted = true;
+}
 
 Application::Application()
 {
@@ -45,6 +54,8 @@ Application::Application()
     mGraph = std::move(graph);
 
     mMenu.saveConfig(mButtons);
+
+    std::signal(SIGINT, CtrlCQuit);
 }
 
 void Application::run()
@@ -252,6 +263,12 @@ void Application::update(float deltaSeconds, UpdateType type)
 		for (auto &button : mButtons)
 			button->accumulateBeatsPerMinute();
 	}
+    
+    if (interupted) {
+        mMenu.saveConfig(mButtons);
+        mWindow.close();
+        return;
+    }
 }
 
 void Application::render()
@@ -502,6 +519,10 @@ void Application::openWindow()
             desktop.width  / 2 - windowSize.x / 2, 
             desktop.height / 2 - windowSize.y / 2));
     }
+#endif
+
+#ifdef __APPLE__
+    pinWindowOnTop(mWindow.getSystemHandle());
 #endif
 }
 
